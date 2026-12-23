@@ -10,11 +10,12 @@ Prérequis : Docker et Docker Compose ; un nom de domaine pointé vers le serveu
 
 ```sh
 git clone https://github.com/fracosfr/fcs-db-deploy && cd fcs-db-deploy/sqlite
-./install.sh dev.fco.li admin@exemple.fr
+./install.sh dev.fco.li admin@exemple.fr            # demande les adresses autorisées pour l'administration
+./install.sh dev.fco.li admin@exemple.fr 203.0.113.7,2001:db8::42   # ou en argument
 ```
 
 Le script :
-1. écrit `fcs.toml` et `Caddyfile` pour le domaine (gardés s'ils existent) ;
+1. écrit `fcs.toml` et `Caddyfile` pour le domaine, avec les **adresses autorisées** pour l'administration (par défaut : celle de ta session SSH) ;
 2. télécharge l'image ;
 3. tire une **clé maîtresse** (`secrets/master.key`, lisible par fcs seul) : à **sauvegarder** hors du serveur, sans elle les secrets chiffrés (2FA, fournisseurs, webhooks) sont perdus ;
 4. vérifie la configuration (`fcs check`) ;
@@ -23,11 +24,10 @@ Le script :
 
 ### Accès
 - API publique : `https://dev.fco.li/health`, `https://dev.fco.li/openapi.json`, routes `/auth/…`, `/items/…`, `/graphql`, `/files`, `/mcp`.
-- **Administration** et **Mailpit** ne sont jamais publiés : seulement sur la machine, par tunnel SSH depuis ton poste :
-  ```sh
-  ssh -L 8056:localhost:8056 -L 8025:localhost:8025 <serveur>
-  ```
-  puis `http://localhost:8056/ui/` (administration) et `http://localhost:8025/` (emails).
+- **Administration** : `https://dev.fco.li/_admin/ui/`, **seulement depuis les adresses autorisées**. Deux barrières : Caddy répond 404 aux autres adresses, et fcs filtre aussi de son côté (vraie adresse du client, relue derrière Caddy). Plus la double authentification obligatoire.
+  - Ton adresse change (box, réseau mobile) : relancer `./install.sh dev.fco.li <email> <nouvelle adresse>` ; la configuration et la clé sont gardées.
+  - Si le domaine a aussi une adresse IPv6 (enregistrement AAAA), ton poste s'y connecte peut-être en IPv6 : autoriser aussi ton adresse IPv6.
+- **Mailpit** (emails envoyés par fcs) n'est pas publié : tunnel SSH depuis ton poste, `ssh -L 8025:localhost:8025 <serveur>`, puis `http://localhost:8025/`.
 
 ### Exploitation
 ```sh
@@ -42,6 +42,6 @@ Données : volume `fcs-data` (base `app.db`, fichiers). Sauvegarde : le volume e
 - `mode proxy mais l'API écoute sur une interface publique` : normal dans Docker. fcs écoute sur `0.0.0.0` **dans** le conteneur, mais le port 8055 n'est pas publié : seul Caddy l'atteint.
 
 ### Sécurité
-- Les bases et l'administration ne sont jamais exposées ; un port publié par Docker sur `0.0.0.0` contourne `ufw` : seuls 80 et 443 le sont ici.
+- Les bases ne sont jamais exposées ; un port publié par Docker sur `0.0.0.0` contourne `ufw` : seuls 80 et 443 le sont ici. L'administration passe par 443, réservée aux adresses autorisées.
 - Image sans shell, utilisateur non privilégié, système de fichiers en lecture seule (sauf `/var/lib/fcs`).
 - Mailpit garde les emails pour les regarder : ne pas utiliser en production (prévoir un vrai SMTP avec TLS).

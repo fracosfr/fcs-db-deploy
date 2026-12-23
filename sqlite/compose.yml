@@ -10,9 +10,7 @@ services:
       - ./fcs.toml:/etc/fcs/fcs.toml:ro,z
       - ./secrets:/etc/fcs/secrets:ro,z
       - fcs-data:/var/lib/fcs
-    ports:
-      # administration : jamais publiée, seulement sur la machine (tunnel SSH)
-      - "127.0.0.1:8056:8056"
+    # aucun port publié : l'API et l'administration (/_admin) passent par Caddy
     depends_on: [mailpit]
 
   proxy:

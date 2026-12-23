@@ -1,3 +1,12 @@
-{$FCS_DOMAIN} {
+__DOMAIN__ {
+    # administration : seulement depuis les adresses autorisées (404 pour les autres)
+    @admin path /_admin /_admin/*
+    handle @admin {
+        @allowed remote_ip __ADMIN_IPS__
+        handle @allowed {
+            reverse_proxy fcs:8055
+        }
+        respond 404
+    }
     reverse_proxy fcs:8055
 }

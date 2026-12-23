@@ -9,9 +9,11 @@ listen = "0.0.0.0:8055"
 
 [server.admin]
 enabled = true
-listen = "0.0.0.0:8056"
-# réseau interne Docker : le port admin n'est publié que sur 127.0.0.1 de la machine
-allow_ips = ["127.0.0.1/32", "172.16.0.0/12", "192.168.0.0/16", "10.0.0.0/8"]
+# administration sur le port de l'API, sous /_admin (https://<domaine>/_admin/ui/)
+listen = "shared"
+# adresses autorisées (vraie adresse du client, relue derrière Caddy) ;
+# install.sh la remplit et la met à jour. Caddy filtre aussi en amont.
+allow_ips = [__ADMIN_IPS_TOML__]
 
 [tls]
 mode = "proxy"
