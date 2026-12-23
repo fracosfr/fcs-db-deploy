@@ -1,0 +1,52 @@
+# fcs database : essai avec PostgreSQL 17 + PostGIS, derrière Caddy (HTTPS)
+# et Mailpit (emails attrapés). Installation manuelle : voir README.md.
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fcs
+      POSTGRES_DB: fcs
+      POSTGRES_PASSWORD_FILE: /run/fcs-secrets/pg_password
+    volumes:
+      - ./secrets/pg_password:/run/fcs-secrets/pg_password:ro,z
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fcs -d fcs"]
+      interval: 5s
+      retries: 20
+    # aucun port publié : joignable seulement par fcs, sur le réseau interne
+
+  fcs:
+    image: ${FCS_IMAGE:-ghcr.io/fracosfr/fcs-database}:${FCS_VERSION:-latest}
+    restart: unless-stopped
+    read_only: true
+    volumes:
+      - ./fcs.toml:/etc/fcs/fcs.toml:ro,z
+      - ./secrets/master.key:/etc/fcs/secrets/master.key:ro,z
+      - ./secrets/db.url:/etc/fcs/secrets/db.url:ro,z
+      - fcs-data:/var/lib/fcs
+    depends_on:
+      postgres: { condition: service_healthy }
+      mailpit: { condition: service_started }
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [fcs]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]
+
+volumes:
+  pg-data:
+  fcs-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,56 @@
+# fcs database — essai PostgreSQL : remplacer __DOMAIN__ et __ADMIN_IPS_TOML__
+# Documentation : https://github.com/fracosfr/fcs-db-deploy
+
+[server]
+role = "all"
+
+[server.api]
+listen = "0.0.0.0:8055"
+
+[server.admin]
+enabled = true
+# administration sur le port de l'API, sous /_admin (https://<domaine>/_admin/ui/)
+listen = "shared"
+# adresses autorisées (vraie adresse du client, relue derrière Caddy) ;
+# exemple : allow_ips = ["203.0.113.7/32"]. Caddy filtre aussi en amont.
+allow_ips = [__ADMIN_IPS_TOML__]
+
+[tls]
+mode = "proxy"
+# Caddy, sur le réseau interne Docker : l'IP réelle des clients est relue
+trusted_proxies = ["172.16.0.0/12", "192.168.0.0/16", "10.0.0.0/8"]
+
+[security]
+master_key_file = "/etc/fcs/secrets/master.key"
+
+[internal_tables]
+location = "same"
+
+[routes]
+generic = true
+openapi = true
+
+[graphql]
+enabled = true
+
+[realtime]
+enabled = true
+
+[email]
+transport = "smtp"
+from = "fcs@__DOMAIN__"
+smtp_host = "mailpit"
+smtp_port = 1025
+smtp_tls = "none"
+
+[identity]
+public_url = "https://__DOMAIN__"
+
+[files]
+enabled = true
+path = "/var/lib/fcs/files"
+
+[[sources]]
+name = "principale"
+engine = "postgres"
+url_file = "/etc/fcs/secrets/db.url"

@@ -38,6 +38,47 @@ docker compose down -v                       # arrêt et effacement des données
 ```
 Données : volume `fcs-data` (base `app.db`, fichiers). Sauvegarde : le volume et `secrets/master.key`.
 
+## Essai PostgreSQL + PostGIS (`postgres/`) — installation manuelle
+fcs + PostgreSQL 17 (PostGIS, pour les colonnes géographiques) + Caddy + Mailpit. Base jamais publiée.
+
+Si l'essai SQLite tourne, l'arrêter d'abord (mêmes ports 80 et 443) : `cd sqlite && docker compose down`.
+
+```sh
+cd fcs-db-deploy/postgres
+DOMAIN=dev.fco.li
+MON_IP=203.0.113.7          # ton adresse (ou plusieurs : voir plus bas)
+
+# 1. configuration
+sed "s/__DOMAIN__/$DOMAIN/g; s|__ADMIN_IPS_TOML__|\"$MON_IP/32\"|" fcs.toml.example > fcs.toml
+sed "s/__DOMAIN__/$DOMAIN/g; s|__ADMIN_IPS__|$MON_IP/32|" Caddyfile.example > Caddyfile
+
+# 2. secrets : clé maîtresse, mot de passe de la base, chaîne de connexion
+mkdir -p secrets
+docker run --rm ghcr.io/fracosfr/fcs-database generate-key > secrets/master.key
+PW=$(openssl rand -hex 24)
+printf '%s' "$PW" > secrets/pg_password
+printf 'postgres://fcs:%s@postgres:5432/fcs' "$PW" > secrets/db.url
+unset PW
+# chacun lisible par son seul service (fcs : 65532, PostgreSQL : 999)
+docker run --rm -v "$PWD/secrets:/s" alpine:3 sh -c 'chown 65532:65532 /s/master.key /s/db.url && chown 999:999 /s/pg_password && chmod 600 /s/* && chmod 755 /s'
+
+# 3. base et emails, puis vérification de la configuration
+docker compose up -d --wait postgres mailpit
+docker compose run --rm fcs --config /etc/fcs/fcs.toml check
+
+# 4. super-administrateur : mot de passe de 12 caractères AU MOINS, saisi deux fois
+docker compose run --rm fcs --config /etc/fcs/fcs.toml admin create --email ton@email
+#    → doit afficher « administrateur créé » puis une URL otpauth:// à ajouter
+#      à ton application d'authentification. Sinon, lire le message et recommencer.
+
+# 5. démarrage
+docker compose up -d
+```
+- Plusieurs adresses autorisées : `fcs.toml` → `allow_ips = ["203.0.113.7/32", "2001:db8::42/128"]` et `Caddyfile` → `remote_ip 203.0.113.7/32 2001:db8::42/128`, puis `docker compose restart fcs proxy`.
+- Accès : `https://dev.fco.li/health`, administration `https://dev.fco.li/_admin/ui/`, Mailpit par tunnel (`ssh -L 8025:localhost:8025 <serveur>`).
+- Sauvegarde : volumes `pg-data` et `fcs-data`, et le dossier `secrets/` (`sudo` pour le lire).
+- Repartir de zéro : `docker compose down -v` (efface la base, les fichiers et les certificats).
+
 ### Messages attendus
 - `mode proxy mais l'API écoute sur une interface publique` : normal dans Docker. fcs écoute sur `0.0.0.0` **dans** le conteneur, mais le port 8055 n'est pas publié : seul Caddy l'atteint.
 
