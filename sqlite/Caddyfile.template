@@ -1,0 +1,3 @@
+{$FCS_DOMAIN} {
+    reverse_proxy fcs:8055
+}

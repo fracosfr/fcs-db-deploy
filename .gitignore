@@ -1,0 +1,4 @@
+# générés par install.sh : propres à chaque serveur
+*/secrets/
+*/fcs.toml
+*/Caddyfile

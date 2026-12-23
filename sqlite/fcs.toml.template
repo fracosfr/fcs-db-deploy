@@ -1,0 +1,54 @@
+# fcs database — essai SQLite (généré par install.sh)
+# Documentation : https://github.com/fracosfr/fcs-db-deploy
+
+[server]
+role = "all"
+
+[server.api]
+listen = "0.0.0.0:8055"
+
+[server.admin]
+enabled = true
+listen = "0.0.0.0:8056"
+# réseau interne Docker : le port admin n'est publié que sur 127.0.0.1 de la machine
+allow_ips = ["127.0.0.1/32", "172.16.0.0/12", "192.168.0.0/16", "10.0.0.0/8"]
+
+[tls]
+mode = "proxy"
+# Caddy, sur le réseau interne Docker : l'IP réelle des clients est relue
+trusted_proxies = ["172.16.0.0/12", "192.168.0.0/16", "10.0.0.0/8"]
+
+[security]
+master_key_file = "/etc/fcs/secrets/master.key"
+
+[internal_tables]
+location = "same"
+
+[routes]
+generic = true
+openapi = true
+
+[graphql]
+enabled = true
+
+[realtime]
+enabled = true
+
+[email]
+transport = "smtp"
+from = "fcs@__DOMAIN__"
+smtp_host = "mailpit"
+smtp_port = 1025
+smtp_tls = "none"
+
+[identity]
+public_url = "https://__DOMAIN__"
+
+[files]
+enabled = true
+path = "/var/lib/fcs/files"
+
+[[sources]]
+name = "principale"
+engine = "sqlite"
+url = "sqlite:///var/lib/fcs/app.db?mode=rwc"

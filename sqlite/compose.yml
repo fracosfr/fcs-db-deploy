@@ -1,0 +1,38 @@
+# fcs database : essai avec SQLite, derrière Caddy (HTTPS automatique) et
+# Mailpit (emails attrapés, rien n'est envoyé pour de vrai).
+# Préparer avec ./install.sh, qui crée secrets/ et fcs.toml.
+services:
+  fcs:
+    image: ${FCS_IMAGE:-ghcr.io/fracosfr/fcs-database}:${FCS_VERSION:-latest}
+    restart: unless-stopped
+    read_only: true
+    volumes:
+      - ./fcs.toml:/etc/fcs/fcs.toml:ro,z
+      - ./secrets:/etc/fcs/secrets:ro,z
+      - fcs-data:/var/lib/fcs
+    ports:
+      # administration : jamais publiée, seulement sur la machine (tunnel SSH)
+      - "127.0.0.1:8056:8056"
+    depends_on: [mailpit]
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [fcs]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      # interface web des emails : seulement sur la machine (tunnel SSH)
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  fcs-data:
+  caddy-data:
+  caddy-config:
