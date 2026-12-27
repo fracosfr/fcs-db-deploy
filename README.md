@@ -19,7 +19,7 @@ Rien ne s'installe tout seul ici : choisissez un cas, copiez son dossier, adapte
 
 ### Avec l'exécutable, sans Docker → [docs/executable.md](docs/executable.md)
 
-Un seul fichier à copier et un service systemd : [`exemples/executable`](exemples/executable).
+Un seul fichier à [télécharger](https://github.com/fracosfr/fcs-db-deploy/releases) et un service systemd : [`exemples/executable`](exemples/executable).
 
 ## Comprendre les fichiers
 

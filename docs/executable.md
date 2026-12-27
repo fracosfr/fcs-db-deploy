@@ -3,25 +3,27 @@
 fcs est un seul fichier, qui contient aussi l'interface d'administration. Il lui faut un Linux x86_64 avec la glibc 2.34
 ou plus récente : Debian 12, Ubuntu 22.04, RHEL 9, Fedora, et leurs suivants.
 
-## 1. Récupérer l'exécutable
+## 1. Télécharger l'exécutable
 
-Il se trouve dans l'image Docker. Sur n'importe quelle machine qui a Docker :
+Il est publié dans les [versions](https://github.com/fracosfr/fcs-db-deploy/releases) de ce dépôt, avec le même numéro que
+l'image Docker. C'est le même programme.
 
 ```sh
-docker create --name fcs-copie ghcr.io/fracosfr/fcs-database:0.2.0
-docker cp fcs-copie:/fcs ./fcs
-docker rm fcs-copie
+VERSION=0.2.0
+FICHIER=fcs-$VERSION-linux-x86_64.tar.gz
+curl -fLO https://github.com/fracosfr/fcs-db-deploy/releases/download/v$VERSION/$FICHIER
+curl -fLO https://github.com/fracosfr/fcs-db-deploy/releases/download/v$VERSION/$FICHIER.sha256
+sha256sum -c $FICHIER.sha256        # doit afficher « OK » ou « Réussi »
+tar xzf $FICHIER
 ./fcs version
 ```
-
-Le copier ensuite sur le serveur, où Docker n'est pas nécessaire : `scp fcs serveur:/tmp/fcs`.
 
 ## 2. L'installer
 
 Un utilisateur dédié, et un dossier `/var/lib/fcs` pour tout le reste (configuration, secrets, base SQLite, fichiers) :
 
 ```sh
-sudo install -m 755 /tmp/fcs /usr/local/bin/fcs
+sudo install -m 755 fcs /usr/local/bin/fcs
 sudo useradd --system --home-dir /var/lib/fcs --shell /usr/sbin/nologin fcs
 sudo install -d -o fcs -g fcs -m 700 /var/lib/fcs
 ```
@@ -71,6 +73,8 @@ droit d'ouvrir ces ports, le service le lui donne.
 
 ## 5. Le lancer au démarrage
 
+Les fichiers d'exemple viennent de ce dépôt (`git clone https://github.com/fracosfr/fcs-db-deploy`, puis `cd fcs-db-deploy`).
+
 ```sh
 sudo cp exemples/executable/fcs.service /etc/systemd/system/fcs.service
 sudo systemctl daemon-reload
@@ -105,7 +109,7 @@ L'administration est ensuite sur `https://api.exemple.fr/_admin/ui/`, depuis les
 | Appliquer une modification | `sudo systemctl restart fcs` |
 | Reprendre l'assistant avec les réponses actuelles | `sudo -u fcs fcs --config /var/lib/fcs/fcs.toml init` |
 | Double authentification perdue | `sudo -u fcs fcs --config /var/lib/fcs/fcs.toml admin reset2fa --email vous@exemple.fr` |
-| Mettre à jour | sauvegarder, remplacer `/usr/local/bin/fcs`, puis `sudo systemctl restart fcs` |
+| Mettre à jour | sauvegarder, télécharger la nouvelle version, refaire `sudo install -m 755 fcs /usr/local/bin/fcs`, puis `sudo systemctl restart fcs` |
 
 **À sauvegarder** : la base, `/var/lib/fcs`, et `secrets/master.key` à part, hors du serveur. Sans cette clé, les secrets
 chiffrés dans la base sont perdus.
