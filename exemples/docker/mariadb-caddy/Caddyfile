@@ -1,0 +1,19 @@
+# Explications : docs/caddy.md
+api.exemple.fr {
+	# Administration : seulement depuis ces adresses, 404 pour les autres
+	@admin path /_admin /_admin/*
+	handle @admin {
+		@autorise remote_ip 203.0.113.7/32 2001:db8::42/128
+		handle @autorise {
+			reverse_proxy fcs:8055
+		}
+		handle {
+			respond 404
+		}
+	}
+
+	# Tout le reste : l'API
+	handle {
+		reverse_proxy fcs:8055
+	}
+}

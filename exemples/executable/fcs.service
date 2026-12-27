@@ -1,0 +1,36 @@
+# Service systemd de fcs database : /etc/systemd/system/fcs.service
+# Mode d'emploi : docs/executable.md
+[Unit]
+Description=fcs database
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=fcs
+Group=fcs
+ExecStart=/usr/local/bin/fcs --config /var/lib/fcs/fcs.toml serve
+Restart=on-failure
+
+# HTTPS géré par fcs lui-même (ports 80 et 443) : remplacer la ligne
+# « CapabilityBoundingSet= » par ces deux-ci
+#AmbientCapabilities=CAP_NET_BIND_SERVICE
+#CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=
+
+# Protections : fcs n'écrit que dans son dossier
+ReadWritePaths=/var/lib/fcs
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

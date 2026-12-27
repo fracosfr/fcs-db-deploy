@@ -1,0 +1,29 @@
+# fcs database seul, derrière un reverse proxy déjà installé sur la machine
+# (Caddy, nginx, Traefik…). La base peut être un serveur existant.
+# Mode d'emploi : docs/docker.md
+services:
+  fcs:
+    image: ghcr.io/fracosfr/fcs-database:0.2.0
+    restart: unless-stopped
+    read_only: true
+    environment:
+      FCS_CONFIG: /var/lib/fcs/fcs.toml
+    command: ["serve"]
+    ports:
+      # sur la machine seulement : sans 127.0.0.1, Docker l'ouvrirait à Internet,
+      # même avec un pare-feu ufw
+      - "127.0.0.1:8055:8055"
+    volumes:
+      - ./fcs:/var/lib/fcs:z
+    extra_hosts:
+      # une base installée sur la machine elle-même : hôte « host.docker.internal »
+      - "host.docker.internal:host-gateway"
+    networks: [interne]
+
+networks:
+  interne:
+    ipam:
+      config:
+        # le proxy arrive par la passerelle de ce réseau : 172.30.56.1
+        - subnet: 172.30.56.0/24
+          gateway: 172.30.56.1

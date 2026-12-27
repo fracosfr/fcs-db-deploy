@@ -1,0 +1,57 @@
+# Exemple de configuration de fcs database : proxy et base déjà en place.
+# « fcs init » écrit un fichier complet à votre place (docs/docker.md) ;
+# toutes les clés sont décrites dans docs/fcs-toml.md.
+
+[server.api]
+listen = "0.0.0.0:8055"
+
+[server.admin]
+# administration sur le port de l'API : https://api.exemple.fr/_admin/ui/
+listen = "shared"
+# seules ces adresses y ont accès
+allow_ips = ["203.0.113.7/32", "2001:db8::42/128"]
+
+[tls]
+mode = "proxy"
+# passerelle du réseau Docker : le proxy de la machine arrive par là
+trusted_proxies = ["172.30.56.1/32"]
+
+[security]
+# créée par « fcs init » ou « fcs generate-key » ; à sauvegarder à part
+master_key_file = "/var/lib/fcs/secrets/master.key"
+
+[identity]
+public_url = "https://api.exemple.fr"
+
+[routes]
+items_enabled = true    # données des tables : /items
+auth_enabled = true     # connexion des utilisateurs : /auth
+mcp_enabled = false     # serveur pour les IA : /mcp
+openapi = true          # documentation : /openapi.json
+
+[graphql]
+enabled = false
+
+[realtime]
+enabled = false
+
+[files]
+enabled = true
+path = "/var/lib/fcs/files"
+
+[email]
+transport = "none"
+# Pour envoyer des emails (confirmation, mot de passe oublié…) :
+# transport = "smtp"
+# from = "Mon application <no-reply@exemple.fr>"
+# smtp_host = "smtp.exemple.fr"
+# smtp_port = 587
+# smtp_tls = "starttls"
+# smtp_user = "no-reply@exemple.fr"
+# smtp_password_file = "/var/lib/fcs/secrets/smtp.password"
+
+[[sources]]
+name = "principale"
+engine = "postgres"
+# fichier d'une ligne : postgres://fcs:motdepasse@host.docker.internal:5432/fcs
+url_file = "/var/lib/fcs/secrets/principale.url"

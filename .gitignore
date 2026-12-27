@@ -1,4 +1,7 @@
-# générés par install.sh : propres à chaque serveur
-*/secrets/
-*/fcs.toml
-*/Caddyfile
+# propres à chaque serveur : jamais dans le dépôt
+.env
+fcs.toml
+exemples/docker/*/fcs/
+*.key
+*.url
+*.db

@@ -1,0 +1,16 @@
+# fcs database seul : il obtient et renouvelle lui-même son certificat Let's Encrypt.
+# Mode d'emploi : docs/docker.md
+services:
+  fcs:
+    image: ghcr.io/fracosfr/fcs-database:0.2.0
+    restart: unless-stopped
+    read_only: true
+    environment:
+      FCS_CONFIG: /var/lib/fcs/fcs.toml
+    command: ["serve"]
+    ports:
+      - "80:80"     # vérification du domaine par Let's Encrypt
+      - "443:443"   # API et administration, en HTTPS
+    volumes:
+      # tout est là : fcs.toml, secrets/, certificat, base SQLite, fichiers envoyés
+      - ./fcs:/var/lib/fcs:z

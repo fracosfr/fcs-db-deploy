@@ -1,0 +1,37 @@
+# fcs database + SQLite, derrière Caddy (HTTPS automatique).
+# Mode d'emploi : docs/docker.md
+services:
+  fcs:
+    image: ghcr.io/fracosfr/fcs-database:0.2.0
+    restart: unless-stopped
+    read_only: true
+    environment:
+      FCS_CONFIG: /var/lib/fcs/fcs.toml
+    command: ["serve"]
+    volumes:
+      # tout est là : fcs.toml, secrets/, base SQLite, fichiers envoyés
+      - ./fcs:/var/lib/fcs:z
+    networks: [interne]
+    # aucun port publié : seul Caddy joint fcs
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [fcs]
+    networks: [interne]
+
+networks:
+  interne:
+    ipam:
+      config:
+        # la même plage est à donner dans tls.trusted_proxies (fcs.toml)
+        - subnet: 172.30.55.0/24
+
+volumes:
+  caddy-data:
+  caddy-config:
